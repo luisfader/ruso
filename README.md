@@ -18,10 +18,15 @@ App web que convierte texto en ruso a MP3 con voces neuronales de Microsoft Edge
 - Acento manual: escribí `+` antes de la vocal tónica (`з+амок`, `зам+ок`).
 - Textos de hasta 30.000 caracteres.
 
-## Ponerla online gratis (Hugging Face Spaces)
+## Versión en el navegador (GitHub Pages)
 
-GitHub Pages solo sirve páginas estáticas y esta app necesita un servidor Python,
-así que se publica en Hugging Face Spaces. Este repo se sincroniza solo:
+<https://luisfader.github.io/ruso/>: voces Piper que corren en tu navegador, sin servidor.
+El código está en `docs/index.html`.
+
+## Versión con voces de Microsoft (Hugging Face Spaces)
+
+Suena más natural, pero necesita un servidor Python, así que va en Hugging Face Spaces.
+Este repo se sincroniza solo:
 
 1. Creá un Space en <https://huggingface.co/new-space> con SDK **Gradio** (por ejemplo `luisfader/ruso`).
 2. Creá un token de escritura en <https://huggingface.co/settings/tokens>.
