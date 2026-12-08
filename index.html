@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Texto a MP3 en ruso</title>
+<meta name="description" content="Convertí texto en ruso a MP3 con voces neuronales que corren en tu navegador. Gratis, sin servidor y sin registro.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calmo, útil, como un estudio de grabación chico.
+   IDEA: una cinta/estudio: el texto entra, sale una onda.
+   COLOUR: blanco, tinta casi negra, rojo ladrillo de acento; noche en grafito.
+   TYPE: Golos Text (diseñada para el cirílico).
+   LAYOUT: una columna tranquila; en pantallas anchas, controles al lado. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ec,#141312);--panel:light-dark(#fff,#1e1c1a);--ink:light-dark(#151312,#efebe6);--mute:light-dark(#6b645d,#a39c94);--line:light-dark(#e2ddd5,#34302c);--acc:#c8371e;--acc2:light-dark(#fbe9e5,#3a1c16)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:980px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0 0 8px;text-wrap:balance;font-weight:700}
+.lead{color:var(--mute);margin:0 0 24px;max-width:60ch}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+label,.lbl{display:block;font-weight:500;margin:0 0 6px;font-size:15px}
+textarea{width:100%;min-height:260px;resize:vertical;font:17px/1.55 "Golos Text",system-ui,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:12px;padding:12px}
+textarea:focus,select:focus,button:focus-visible,input:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 45%,transparent);outline-offset:2px}
+.count{color:var(--mute);font-size:13px;margin-top:6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.voices{display:grid;gap:8px;margin-bottom:16px}
+.voice{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;min-height:44px}
+.voice input{accent-color:var(--acc);width:18px;height:18px}
+.voice small{color:var(--mute);display:block;font-size:13px}
+.voice:has(input:checked){border-color:var(--acc);background:var(--acc2)}
+.row{margin-bottom:16px}
+input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+.val{float:right;color:var(--mute);font-weight:400}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:600 17px "Golos Text",system-ui,sans-serif;cursor:pointer}
+.btn[disabled]{opacity:.55;cursor:progress}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);min-height:44px;font-size:15px;font-weight:500}
+.status{font-size:14px;color:var(--mute);margin:12px 0 0;min-height:1.5em}
+.bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin-top:8px;display:none}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.out{margin-top:20px;display:none}
+.out audio{width:100%;margin:6px 0 10px}
+.wave{width:100%;height:64px;display:block;margin-bottom:10px}
+.dl{display:flex;gap:8px;flex-wrap:wrap}
+.dl a{flex:1 1 160px;text-decoration:none}
+.tips{margin-top:28px;color:var(--mute);font-size:15px}
+.tips ul{padding-left:20px;margin:8px 0}
+.tips b{color:var(--ink)}
+.err{color:var(--acc)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Texto → MP3 en ruso</h1>
+  <p class="lead">Pegá tu texto, elegí una voz y descargá el MP3. Todo se genera en tu navegador con voces neuronales: no se sube nada a ningún servidor. La primera vez descarga la voz (unos 60&nbsp;MB) y después queda guardada.</p>
+
+  <div class="grid">
+    <section class="card">
+      <label for="txt">Texto en ruso</label>
+      <textarea id="txt" spellcheck="false">Здравствуйте! Это пример того, как звучит мой голос. Я могу читать статьи, книги и письма — спокойно, с паузами и естественной интонацией.
+
+Попробуйте вставить сюда свой текст и нажать кнопку «Сгенерировать».</textarea>
+      <div class="count"><span id="cnt">0 caracteres</span><button class="btn ghost" id="clear" type="button" style="width:auto;min-height:32px;padding:0 12px">Borrar</button></div>
+    </section>
+
+    <section class="card">
+      <span class="lbl">Voz</span>
+      <div class="voices" id="voices"></div>
+
+      <div class="row">
+        <label for="speed">Velocidad <span class="val" id="speedv">1.00×</span></label>
+        <input type="range" id="speed" min="0.8" max="1.25" step="0.05" value="1">
+      </div>
+      <div class="row">
+        <label for="pause">Pausa entre párrafos <span class="val" id="pausev">0.5 s</span></label>
+        <input type="range" id="pause" min="0.2" max="1.5" step="0.1" value="0.5">
+      </div>
+
+      <button class="btn" id="go" type="button">Generar MP3</button>
+      <div class="bar" id="bar"><i></i></div>
+      <p class="status" id="status" aria-live="polite">Cargando el motor de voz…</p>
+
+      <div class="out" id="out">
+        <canvas class="wave" id="wave"></canvas>
+        <audio id="player" controls></audio>
+        <div class="dl">
+          <a class="btn" id="dl" download="audio_ru.mp3">Descargar MP3</a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="tips">
+    <b>Para que suene más natural</b>
+    <ul>
+      <li>Usá puntuación real: comas, puntos y rayas generan las pausas y la entonación.</li>
+      <li>Escribí la «ё» cuando corresponda (всё, ещё, её): cambia la pronunciación.</li>
+      <li>Párrafos cortos suenan mejor que bloques enormes.</li>
+      <li>Si un acento sale mal, probá cambiar la palabra por un sinónimo o reformular la frase.</li>
+    </ul>
+    <p>Voces <a href="https://github.com/rhasspy/piper">Piper</a> (licencias de cada modelo en su repositorio). Código: <a href="https://github.com/luisfader/ruso">luisfader/ruso</a>.</p>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+<script type="module">
+const VOICES = [
+  {id:"ru_RU-irina-medium",  name:"Ирина · Irina",   note:"Mujer, clara y neutra"},
+  {id:"ru_RU-dmitri-medium", name:"Дмитрий · Dmitri", note:"Hombre, grave y pausado"},
+  {id:"ru_RU-denis-medium",  name:"Денис · Denis",   note:"Hombre, voz de lectura"},
+  {id:"ru_RU-ruslan-medium", name:"Руслан · Ruslan", note:"Hombre, enérgico"},
+];
+const $ = s => document.querySelector(s);
+const txt=$("#txt"), go=$("#go"), status=$("#status"), bar=$("#bar"), barI=$("#bar i");
+
+$("#voices").innerHTML = VOICES.map((v,i)=>`<label class="voice"><input type="radio" name="voice" value="${v.id}" ${i===0?"checked":""}><span>${v.name}<small>${v.note}</small></span></label>`).join("");
+
+const fmtN = n => n.toLocaleString("es");
+const count = () => $("#cnt").textContent = fmtN(txt.value.length) + " caracteres";
+txt.addEventListener("input", count); count();
+$("#clear").onclick = () => { txt.value=""; count(); txt.focus(); };
+const sp=$("#speed"), pa=$("#pause");
+const showV = () => { $("#speedv").textContent = Number(sp.value).toFixed(2)+"×"; $("#pausev").textContent = Number(pa.value).toFixed(1)+" s"; };
+sp.oninput = pa.oninput = showV; showV();
+try { const s = JSON.parse(localStorage.getItem("ru-tts")||"{}");
+  if (s.voice) { const r=document.querySelector(`input[value="${s.voice}"]`); if (r) r.checked=true; }
+  if (s.speed) sp.value=s.speed; if (s.pause) pa.value=s.pause; showV();
+} catch {}
+
+const setStatus = (m, err=false) => { status.textContent = m; status.classList.toggle("err", err); };
+const setBar = p => { bar.style.display = p==null ? "none" : "block"; barI.style.width = Math.round((p||0)*100)+"%"; };
+const tick = () => new Promise(r => setTimeout(r, 0));
+
+let tts = null;
+async function loadLib() {
+  const urls = [
+    "https://esm.sh/@mintplex-labs/piper-tts-web@1.0.5?deps=onnxruntime-web@1.18.0",
+    "https://cdn.jsdelivr.net/npm/@mintplex-labs/piper-tts-web@1.0.5/+esm",
+  ];
+  for (const u of urls) { try { return await import(u); } catch (e) { console.warn("No cargó", u, e); } }
+  throw new Error("no se pudo cargar el motor de voz");
+}
+const libReady = loadLib().then(m => { tts = m; setStatus("Listo. Elegí una voz y tocá «Generar MP3»."); })
+  .catch(e => setStatus("Error: " + e.message + ". Revisá tu conexión y recargá.", true));
+
+// ---- texto → trozos ----
+function chunks(text) {
+  const paras = text.replace(/\r\n/g,"\n").split(/\n\s*\n|\n/).map(p=>p.replace(/\s+/g," ").trim()).filter(Boolean);
+  const out = [];
+  for (const p of paras) {
+    if (p.length <= 400) { out.push({t:p, end:true}); continue; }
+    const sents = p.match(/[^.!?…]+[.!?…]+["»)]*\s*|[^.!?…]+$/g) || [p];
+    let cur = "";
+    for (const s of sents) {
+      if ((cur + s).length > 400 && cur) { out.push({t:cur.trim(), end:false}); cur = ""; }
+      cur += s;
+    }
+    if (cur.trim()) out.push({t:cur.trim(), end:true});
+  }
+  return out;
+}
+
+// ---- WAV → Float32 ----
+async function wavToFloat(blob) {
+  const buf = await blob.arrayBuffer(), dv = new DataView(buf);
+  let off = 12, sr = 22050, bits = 16, fmt = 1, data = null;
+  while (off + 8 <= dv.byteLength) {
+    const id = String.fromCharCode(dv.getUint8(off),dv.getUint8(off+1),dv.getUint8(off+2),dv.getUint8(off+3));
+    const size = dv.getUint32(off+4, true);
+    if (id === "fmt ") { fmt = dv.getUint16(off+8,true); sr = dv.getUint32(off+12,true); bits = dv.getUint16(off+22,true); }
+    if (id === "data") { data = [off+8, Math.min(size, dv.byteLength-off-8)]; break; }
+    off += 8 + size + (size & 1);
+  }
+  if (!data) throw new Error("audio inválido");
+  const [start, len] = data;
+  let f;
+  if (fmt === 3 && bits === 32) f = new Float32Array(buf.slice(start, start + len - (len % 4)));
+  else { const n = len >> 1; f = new Float32Array(n); for (let i=0;i<n;i++) f[i] = dv.getInt16(start+i*2, true) / 32768; }
+  return {sr, f};
+}
+
+// ---- cambio de velocidad sin cambiar el tono (WSOLA) ----
+function stretch(x, sr, rate) {
+  if (Math.abs(rate - 1) < 0.01) return x;
+  const N = Math.round(sr * 0.03), Hs = N >> 1, Ha = Hs * rate, D = Math.round(sr * 0.008), st = 3;
+  const win = new Float32Array(N); for (let i=0;i<N;i++) win[i] = 0.5 - 0.5*Math.cos(2*Math.PI*i/N);
+  const outLen = Math.ceil(x.length / rate) + N, y = new Float32Array(outLen), w = new Float32Array(outLen);
+  let prev = 0;
+  for (let k = 0; ; k++) {
+    const outPos = k * Hs, nom = Math.round(k * Ha);
+    if (nom + N + D >= x.length || outPos + N >= outLen) break;
+    let best = nom;
+    if (k > 0) {
+      const nat = prev + Hs; let bestC = -Infinity;
+      for (let d = -D; d <= D; d += st) {
+        const p = nom + d; if (p < 0) continue;
+        let c = 0; for (let i = 0; i < N; i += st) c += x[nat+i] * x[p+i];
+        if (c > bestC) { bestC = c; best = p; }
+      }
+    }
+    for (let i = 0; i < N; i++) { y[outPos+i] += x[best+i] * win[i]; w[outPos+i] += win[i]; }
+    prev = best;
+  }
+  for (let i = 0; i < outLen; i++) if (w[i] > 1e-3) y[i] /= w[i];
+  let end = outLen; while (end > 0 && w[end-1] <= 1e-3) end--;
+  return y.subarray(0, end);
+}
+
+// ---- Float32 → MP3 ----
+async function toMp3(f, sr) {
+  const enc = new lamejs.Mp3Encoder(1, sr, 128), parts = [], B = 1152, pcm = new Int16Array(f.length);
+  for (let i=0;i<f.length;i++) { const s = Math.max(-1, Math.min(1, f[i])); pcm[i] = s < 0 ? s*32768 : s*32767; }
+  for (let i=0;i<pcm.length;i+=B) {
+    const b = enc.encodeBuffer(pcm.subarray(i, i+B)); if (b.length) parts.push(new Uint8Array(b));
+    if ((i / B) % 400 === 0) await tick();
+  }
+  const e = enc.flush(); if (e.length) parts.push(new Uint8Array(e));
+  return new Blob(parts, {type:"audio/mpeg"});
+}
+
+function drawWave(f) {
+  const c = $("#wave"), W = c.clientWidth, H = c.clientHeight, dpr = devicePixelRatio || 1;
+  c.width = W*dpr; c.height = H*dpr; const g = c.getContext("2d"); g.scale(dpr,dpr);
+  const col = getComputedStyle(document.documentElement).getPropertyValue("--acc") || "#c8371e";
+  g.fillStyle = col.trim(); const n = Math.max(1, Math.floor(W/3)), step = Math.floor(f.length/n) || 1;
+  for (let i=0;i<n;i++) { let m=0; for (let j=i*step;j<(i+1)*step && j<f.length;j+=8) m=Math.max(m,Math.abs(f[j])); const h=Math.max(2,m*H*0.95); g.fillRect(i*3,(H-h)/2,2,h); }
+}
+
+let lastUrl = null;
+go.onclick = async () => {
+  const text = txt.value.trim();
+  if (!text) { setStatus("Escribí o pegá un texto primero.", true); return; }
+  if (typeof lamejs === "undefined") { setStatus("No cargó el codificador MP3. Recargá la página.", true); return; }
+  await libReady; if (!tts) return;
+  const voiceId = document.querySelector('input[name="voice"]:checked').value, rate = Number(sp.value), gap = Number(pa.value);
+  try { localStorage.setItem("ru-tts", JSON.stringify({voice:voiceId, speed:rate, pause:gap})); } catch {}
+  go.disabled = true; $("#out").style.display = "none";
+  try {
+    const stored = await tts.stored().catch(() => []);
+    if (!stored.includes(voiceId)) {
+      setStatus("Descargando la voz (solo la primera vez)…"); setBar(0);
+      await tts.download(voiceId, p => { if (p.total) { setBar(p.loaded/p.total); setStatus(`Descargando la voz: ${(p.loaded/1048576).toFixed(0)} de ${(p.total/1048576).toFixed(0)} MB`); } });
+    }
+    const parts = chunks(text), out = []; let sr = 22050;
+    setBar(0);
+    for (let i=0;i<parts.length;i++) {
+      setStatus(`Generando voz: parte ${i+1} de ${parts.length}…`); await tick();
+      const wav = await tts.predict({text: parts[i].t, voiceId});
+      const r = await wavToFloat(wav); sr = r.sr;
+      out.push(r.f, new Float32Array(Math.round(sr * (parts[i].end ? gap : 0.15))));
+      setBar((i+1)/parts.length);
+    }
+    let total = 0; for (const a of out) total += a.length;
+    let all = new Float32Array(total), o = 0; for (const a of out) { all.set(a, o); o += a.length; }
+    if (rate !== 1) { setStatus("Ajustando la velocidad…"); await tick(); all = stretch(all, sr, rate); }
+    setStatus("Codificando MP3…"); await tick();
+    const mp3 = await toMp3(all, sr);
+    if (lastUrl) URL.revokeObjectURL(lastUrl);
+    lastUrl = URL.createObjectURL(mp3);
+    $("#player").src = lastUrl;
+    const slug = text.slice(0, 30).replace(/[^\p{L}\p{N}]+/gu, "_").replace(/^_|_$/g, "") || "audio";
+    $("#dl").href = lastUrl; $("#dl").download = slug + ".mp3";
+    $("#out").style.display = "block"; drawWave(all);
+    const secs = all.length / sr;
+    setStatus(`Listo: ${Math.floor(secs/60)}:${String(Math.round(secs%60)).padStart(2,"0")} min · ${(mp3.size/1048576).toFixed(1)} MB`);
+  } catch (e) {
+    console.error(e); setStatus("Algo falló: " + (e && e.message || e) + ". Probá de nuevo.", true);
+  } finally { go.disabled = false; setBar(null); }
+};
+</script>
+</body>
+</html>
